@@ -1,0 +1,14 @@
+{
+  "name": "掌心圣诞树",
+  "short_name": "掌心圣诞树",
+  "description": "伸出手掌，让暖金星光圣诞树落到掌心随手起舞",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1018",
+  "theme_color": "#0b1018",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

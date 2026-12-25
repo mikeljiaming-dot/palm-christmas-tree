@@ -1,0 +1,15 @@
+# Local HTTPS self-signed certs and LAN IP metadata
+certs/
+
+# Packaged deployment bundles
+palm-christmas-tree-web.zip
+*.zip
+
+# Local test / verification outputs
+tmp_verify/
+
+# Python / OS / editor artifacts
+__pycache__/
+*.py[cod]
+.DS_Store
+.vscode/

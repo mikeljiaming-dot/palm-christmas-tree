@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="掌心圣诞树" />
+  <meta name="theme-color" content="#0b1018" />
+  <title>掌心圣诞树</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <!-- Full-screen background video layer (prevents Android WebView 1px black-frame readback) -->
+    <video id="camera-video" playsinline webkit-playsinline autoplay muted></video>
+
+    <!-- Unified WebGL AR Canvas (camera + Santa sleigh + luxury fir + trails + stars + snow) -->
+    <canvas id="ar-canvas"></canvas>
+
+    <!-- Minimal luxury mobile HUD -->
+    <div id="hud" class="hud hidden">
+      <div class="hud-top">
+        <button id="status-pill" class="glass-pill status-pill" type="button" aria-label="查看追踪状态">
+          <span id="status-dot" class="status-dot hover"></span>
+          <span id="status-label">轻点圣诞老人</span>
+        </button>
+
+        <div class="hud-actions">
+          <button id="btn-theme" class="glass-icon-btn" type="button" aria-label="切换配色主题">
+            <span id="theme-swatch" class="theme-swatch"></span>
+          </button>
+
+          <button id="btn-santa" class="glass-icon-btn" type="button" aria-label="召唤圣诞老人飞掠">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 17c4 2 12 2 16 0 1.4-.7 1.7-2.4.7-3.4"/>
+              <path d="M5 14h10l2-4h-3l-1 2H6z"/>
+              <path d="M8 14v3M14 14v3"/>
+              <path d="M18 9l1.2-2.2M20 10l1.8-1"/>
+            </svg>
+          </button>
+
+          <button id="btn-sfx" class="glass-icon-btn" type="button" aria-label="切换魔法音效">
+            <svg class="icon-sfx-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18V5l12-2v13"/>
+              <circle cx="6" cy="18" r="3"/>
+              <circle cx="18" cy="16" r="3"/>
+            </svg>
+            <svg class="icon-sfx-off hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18V5l12-2v13"/>
+              <circle cx="6" cy="18" r="3"/>
+              <circle cx="18" cy="16" r="3"/>
+              <line x1="3" y1="3" x2="21" y2="21"/>
+            </svg>
+          </button>
+
+          <button id="btn-mic" class="glass-icon-btn" type="button" aria-label="切换麦克风">
+            <svg class="icon-mic-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="22"/>
+            </svg>
+            <svg class="icon-mic-off hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="2" y1="2" x2="22" y2="22"/>
+              <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/>
+              <path d="M5 10v2a7 7 0 0 0 12 5"/>
+              <line x1="12" y1="19" x2="12" y2="22"/>
+            </svg>
+          </button>
+
+          <button id="btn-flip" class="glass-icon-btn" type="button" aria-label="切换前后摄像头">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+              <path d="M16 12a4 4 0 0 0-7.2-2.4"/>
+              <path d="M8 14a4 4 0 0 0 7.2 2.4"/>
+              <polyline points="8.5 7.5 8.5 10 11 10"/>
+              <polyline points="15.5 18.5 15.5 16 13 16"/>
+            </svg>
+          </button>
+
+          <button id="btn-demo" class="glass-pill mini-pill" type="button" aria-label="切换演示模式">演示</button>
+        </div>
+      </div>
+      <div id="diag-bar" class="diag-bar hidden"></div>
+
+      <!-- Santa Intro Floating Call-to-Action -->
+      <button id="intro-prompt" class="intro-prompt hidden" type="button">
+        <span class="intro-spark">✦</span>
+        <span>轻点圣诞老人，开启掌心魔法</span>
+      </button>
+
+      <!-- Main Scene Dynamic Hint -->
+      <div id="hint-banner" class="hint-banner hidden">
+        伸手握拳凝聚星核 · 摊开生长 · 手指开合调大小
+      </div>
+
+      <div class="hud-bottom">
+        <div id="lens-bar" class="lens-bar hidden" aria-label="焦距与镜头切换">
+          <div id="zoom-pills" class="zoom-pills"></div>
+          <button id="btn-rear-lens" class="lens-pill lens-switch-btn hidden" type="button" aria-label="切换后置镜头">镜头 1/2</button>
+        </div>
+        <div id="rec-timer" class="rec-timer hidden">00:00</div>
+        <button id="btn-shutter" class="shutter-btn" type="button" aria-label="录制视频">
+          <svg class="rec-ring" viewBox="0 0 80 80">
+            <circle cx="40" cy="40" r="36" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="3.2"/>
+            <circle id="rec-ring-progress" cx="40" cy="40" r="36" fill="none" stroke="#ff5348" stroke-width="3.5" stroke-linecap="round" transform="rotate(-90 40 40)"/>
+          </svg>
+          <span class="shutter-core"></span>
+        </button>
+        <div class="shutter-label">轻触录制 · 混录音效与收音</div>
+      </div>
+    </div>
+
+    <!-- Startup loading curtain -->
+    <div id="loading-curtain" class="curtain">
+      <div class="curtain-card">
+        <div class="curtain-star">✦</div>
+        <h1 class="curtain-title">掌心圣诞树</h1>
+        <p id="loading-text" class="curtain-sub">正在准备手势追踪引擎…</p>
+        <div class="loading-bar">
+          <div id="loading-bar-fill" class="loading-bar-fill"></div>
+        </div>
+        <div id="error-box" class="error-box hidden">
+          <p id="error-text" class="error-text"></p>
+          <div class="error-actions">
+            <button id="btn-enter-demo" class="primary-btn" type="button">进入演示模式</button>
+            <button id="btn-retry-cam" class="secondary-btn" type="button">重试摄像头</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Post-recording preview sheet -->
+    <div id="preview-sheet" class="preview-sheet hidden">
+      <div class="preview-card">
+        <div class="preview-head">
+          <span>录制完成</span>
+          <span id="preview-meta" class="preview-meta"></span>
+        </div>
+        <div class="preview-video-wrap">
+          <video id="preview-video" controls playsinline webkit-playsinline loop></video>
+        </div>
+        <div class="preview-actions">
+          <button id="btn-share" class="primary-btn hidden" type="button">保存到相册 / 分享</button>
+          <button id="btn-download" class="secondary-btn" type="button">下载视频</button>
+          <button id="btn-close-preview" class="ghost-btn" type="button">继续拍摄</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
